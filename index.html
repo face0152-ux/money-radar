@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#059669">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>숨은돈 10초 판독기</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-sub: #64748b;
+    --emerald: #059669;
+    --emerald-soft: rgba(5, 150, 105, 0.12);
+    --amber: #d97706;
+    --amber-soft: rgba(217, 119, 6, 0.12);
+    --red: #dc2626;
+    --red-soft: rgba(220, 38, 38, 0.1);
+    --blue: #2563eb;
+    --blue-soft: rgba(37, 99, 235, 0.1);
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --surface: #151e32;
+      --surface-2: #1c2841;
+      --border: #26334d;
+      --text: #f1f5f9;
+      --text-sub: #94a3b8;
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.16);
+      --blue: #60a5fa;
+      --blue-soft: rgba(96, 165, 250, 0.15);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 820px; margin: 0 auto;
+    padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
+  }
+  .header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+  }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #fff; font-weight: 900; font-size: 18px;
+    display: grid; place-items: center;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+  }
+  .title { font-size: 20px; font-weight: 900; letter-spacing: -0.4px; }
+  .sub { font-size: 12px; color: var(--text-sub); }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .step-label {
+    font-size: 12px; font-weight: 800; color: var(--text-sub);
+    margin: 10px 0 6px;
+  }
+  .step-label:first-child { margin-top: 0; }
+  .chip-grid {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-sub);
+    border-radius: 10px; padding: 8px 11px; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all .15s;
+  }
+  .chip.active {
+    background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald);
+  }
+
+  .hero {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, #059669, #34d399);
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hero-k { font-size: 13px; font-weight: 700; color: var(--text-sub); }
+  .hero-badge {
+    font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    background: var(--emerald-soft); color: var(--emerald);
+  }
+  .hero-val { font-size: 28px; font-weight: 900; letter-spacing: -0.6px; margin: 6px 0 4px; color: var(--emerald); }
+  .hero-desc { font-size: 12px; color: var(--text-sub); }
+
+  .sec-title {
+    font-size: 15px; font-weight: 900; margin: 16px 0 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-list { display: flex; flex-direction: column; gap: 10px; }
+  .item-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; box-shadow: var(--shadow);
+  }
+  .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .item-name { font-size: 15px; font-weight: 800; }
+  .item-amt {
+    font-size: 13px; font-weight: 900; color: var(--emerald);
+    background: var(--emerald-soft); padding: 3px 8px; border-radius: 8px; white-space: nowrap;
+  }
+  .item-amt.warn { color: var(--amber); background: var(--amber-soft); }
+  .item-amt.trap { color: var(--red); background: var(--red-soft); }
+  .item-desc { font-size: 13px; color: var(--text-sub); margin: 6px 0 8px; }
+  .item-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tag {
+    font-size: 11px; font-weight: 700; color: var(--text-sub);
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 6px;
+  }
+  .go-link {
+    font-size: 12px; font-weight: 800; color: var(--blue);
+    background: var(--blue-soft); padding: 5px 10px; border-radius: 8px;
+    text-decoration: none;
+  }
+
+  .share-btn {
+    width: 100%; border: none; border-radius: 12px; padding: 13px;
+    background: var(--text); color: var(--surface);
+    font-size: 14px; font-weight: 800; cursor: pointer; margin-top: 14px;
+  }
+  .share-msg { text-align: center; font-size: 12px; font-weight: 700; color: var(--emerald); margin-top: 6px; display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="logo">₩</div>
+    <div>
+      <div class="title">숨은돈 10초 판독기</div>
+      <div class="sub">릴스 낚시 거르고, 내가 진짜 받을 수 있는 돈만 체크</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="step-label">1. 나이대</div>
+    <div class="chip-grid" data-group="age">
+      <button type="button" class="chip active" data-val="youth">만 19~34세 (청년)</button>
+      <button type="button" class="chip" data-val="mid">만 35~39세</button>
+      <button type="button" class="chip" data-val="senior">만 40세 이상</button>
+    </div>
+
+    <div class="step-label">2. 사는 지역</div>
+    <div class="chip-grid" data-group="region">
+      <button type="button" class="chip active" data-val="gyeonggi">경기 · 인천</button>
+      <button type="button" class="chip" data-val="seoul">서울</button>
+      <button type="button" class="chip" data-val="other">충청 · 강원 · 영남 · 호남</button>
+    </div>
+
+    <div class="step-label">3. 현재 상태</div>
+    <div class="chip-grid" data-group="job">
+      <button type="button" class="chip active" data-val="sme">중소기업 직장인</button>
+      <button type="button" class="chip" data-val="large">대기업 · 공무원</button>
+      <button type="button" class="chip" data-val="biz">자영업 · 프리랜서 · 차주</button>
+      <button type="button" class="chip" data-val="none">구직 · 무직</button>
+    </div>
+
+    <div class="step-label">4. 연 소득 (세전 대략)</div>
+    <div class="chip-grid" data-group="income">
+      <button type="button" class="chip" data-val="low">3,600만 원 이하</button>
+      <button type="button" class="chip active" data-val="mid">3,600 ~ 5,000만 원</button>
+      <button type="button" class="chip" data-val="high">5,000 ~ 7,500만 원</button>
+      <button type="button" class="chip" data-val="over">7,500만 원 초과</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-top">
+      <span class="hero-k">내 조건으로 챙길 수 있는 항목</span>
+      <span class="hero-badge" id="matchCount">0건 해당</span>
+    </div>
+    <div class="hero-val" id="maxPotential">조회 중...</div>
+    <div class="hero-desc" id="heroDesc">아래 항목은 정부·국세청 공식 기준이며, 낚시성 광고는 뺐습니다.</div>
+  </div>
+
+  <div class="sec-title"><span>✅ 지금 당장 조회·신청 가능</span></div>
+  <div class="card-list" id="nowList"></div>
+
+  <div class="sec-title"><span>🎯 다가오는 2027 주요 일정</span></div>
+  <div class="card-list" id="soonList"></div>
+
+  <div class="sec-title"><span>🚨 인스타 릴스 낚시 주의보 (팩트체크)</span></div>
+  <div class="card-list" id="trapList"></div>
+
+  <button type="button" class="share-btn" id="shareBtn">내 판독 결과 요약 보기 (복사용)</button>
+  <pre id="sharePreview" style="display:none; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px; font-size:12px; white-space:pre-wrap; user-select:text; -webkit-user-select:text; margin-top:8px;"></pre>
+</div>
+
+<script>
+(() => {
+  const state = { age: 'youth', region: 'gyeonggi', job: 'sme', income: 'mid' };
+
+  const ITEMS = [
+    {
+      id: 'sme_tax',
+      when: 'now',
+      title: '중소기업 취업자 소득세 감면 (90%) + 5년 경정청구',
+      amt: '연 최대 200만 원',
+      amtNum: 200,
+      check: s => s.age === 'youth' && s.job === 'sme',
+      desc: '취업일로부터 5년간 근로소득세 90% 감면! 예전에 회사가 누락했거나 이직 시 빠졌다면 지난 5년치까지 소급 환급(경정청구) 가능.',
+      tag: '홈택스 / 관할 세무서 무료 직접 신청',
+      url: 'https://www.hometax.go.kr',
+      linkText: '홈택스 바로가기',
+    },
+    {
+      id: 'eitc',
+      when: 'now',
+      title: '근로장려금 · 자녀장려금',
+      amt: '최대 165만 원 (단독)',
+      amtNum: 165,
+      check: s => s.income === 'low' && (s.job === 'sme' || s.job === 'large' || s.job === 'biz'),
+      desc: '단독가구 연 총소득 2,200만 미만(맞벌이 4,400만 미만)이면 매년 5월 정기신청·9월/3월 반기신청으로 현금 지급.',
+      tag: '재산 합계 2.4억 미만 조건',
+      url: 'https://www.hometax.go.kr',
+      linkText: '자격 조회하기',
+    },
+    {
+      id: 'refund_all',
+      when: 'now',
+      title: '휴면예금 · 카드포인트 · 통신 미환급금 일괄조회',
+      amt: '평균 1~10만 원',
+      amtNum: 5,
+      check: () => true,
+      desc: '해지 후 잊은 예금, 소멸 예정 카드포인트, 통신사 과오납 환급금을 수수료 0원으로 내 계좌에 바로 입금.',
+      tag: '전국민 누구나 · 1분 컷',
+      url: 'https://www.payinfo.or.kr',
+      linkText: '어카운트인포 조회',
+    },
+    {
+      id: 'kpass',
+      when: 'now',
+      title: 'K-패스 대중교통비 환급 (청년 30% / 일반 20%)',
+      amt: '월 2~5만 원 환급',
+      amtNum: 40,
+      check: () => true,
+      desc: '월 15회 이상 버스·지하철 이용 시 지출액의 20~53%를 다음 달 현금·청구할인으로 돌려받음.',
+      tag: '모바일·체크카드 연동',
+      url: 'https://korea-pass.kr',
+      linkText: 'K-패스 안내',
+    },
+    {
+      id: 'youth_rent',
+      when: 'now',
+      title: '청년 월세 한시 특별지원 (월 최대 20만 원)',
+      amt: '최대 240만 원',
+      amtNum: 240,
+      check: s => s.age === 'youth' && s.income === 'low',
+      desc: '만 19~34세 무주택 독립 청년(본인 중위소득 60% 이하·원가구 100% 이하)에게 12개월간 월세 현금 지원.',
+      tag: '복지로 / 주민센터',
+      url: 'https://www.bokjiro.go.kr',
+      linkText: '복지로 확인',
+    },
+    {
+      id: 'biz_tax',
+      when: 'now',
+      title: '프리랜서·차주 3.3% 경정청구 (대행 수수료 아끼기)',
+      amt: '개인별 상이',
+      amtNum: 50,
+      check: s => s.job === 'biz',
+      desc: '유료 환급 앱(수수료 10~20%) 쓰기 전에 홈택스 [신고/납부 → 종합소득세 → 경정청구]에서 직접 무료 조회 가능.',
+      tag: '홈택스 직접 신청 시 수수료 0원',
+      url: 'https://www.hometax.go.kr',
+      linkText: '홈택스 무료조회',
+    },
+    {
+      id: 'job_support',
+      when: 'now',
+      title: '국민취업지원제도 구직촉진수당',
+      amt: '월 50만 원 × 6개월',
+      amtNum: 300,
+      check: s => s.job === 'none' && (s.income === 'low' || s.income === 'mid'),
+      desc: '취업 준비 중이거나 실직 상태일 때 취업활동계획 수립 시 매달 50만 원(최대 300만 원) 현금 지원.',
+      tag: '고용24 온라인 신청',
+      url: 'https://www.work24.go.kr',
+      linkText: '고용24 신청',
+    },
+    {
+      id: 'gg_point',
+      when: 'soon',
+      title: '경기도 청년 복지포인트 (연 120만 원)',
+      amt: '연 120만 원',
+      amtNum: 120,
+      check: s => s.age === 'youth' && s.region === 'gyeonggi' && s.job === 'sme' && (s.income === 'low' || s.income === 'mid'),
+      desc: '경기도 거주 + 중소/중견기업 6개월 이상 재직 청년(월 급여 약 359만 이하)에게 복지몰 포인트 지급. 매년 3월/6월/9월 모집!',
+      tag: '2027년 3월 공고 예정',
+      url: 'https://youth.jobaba.net',
+      linkText: '잡아바 공고',
+    },
+    {
+      id: 'youth_future',
+      when: 'soon',
+      title: '청년미래적금 / 청년도약계좌 정부기여금',
+      amt: '최대 수백만 원',
+      amtNum: 200,
+      check: s => s.age === 'youth' && (s.income === 'low' || s.income === 'mid' || s.income === 'high'),
+      desc: '근로·사업소득 있는 청년이 매월 저축하면 정부가 이자+기여금 매칭 지원 (비과세 혜택 포함). 2027년 3월 3차 공고 체크!',
+      tag: '서민금융진흥원',
+      url: 'https://www.kinfa.or.kr',
+      linkText: '서민금융진흥원',
+    },
+    {
+      id: 'seoul_youth',
+      when: 'soon',
+      title: '서울시 청년수당 · 희망두배 청년통장',
+      amt: '최대 2배 매칭',
+      amtNum: 150,
+      check: s => s.age === 'youth' && s.region === 'seoul' && (s.income === 'low' || s.income === 'mid'),
+      desc: '서울 거주 만 19~34세 청년 대상 구직활동비(월 50만) 또는 저축액 1:1 매칭 통장. 매년 상반기 모집.',
+      tag: '서울청년몽땅정보통',
+      url: 'https://youth.seoul.go.kr',
+      linkText: '몽땅정보통',
+    },
+  ];
+
+  const TRAPS = [
+    {
+      title: '"누구나 신청하면 1,080만 원 지원금!" 릴스',
+      desc: '실제론 저소득·기초수급·특정 창업자금 대출 등을 합산해서 과장한 낚시가 대부분. 내 조건에 맞지 않으면 0원입니다.',
+    },
+    {
+      title: '"연 26% 초고금리 적금!" 릴스',
+      desc: '기본금리는 3~4%대이고 우대금리(신규 카드 100만 원 실적, 자동이체, 소액 한도 월 10~20만 원)가 붙어 실제 이자는 몇만 원 수준입니다.',
+    },
+    {
+      title: '"퇴직금·세금 100% 환급! 1분 조회" 대행 광고',
+      desc: '홈택스에서 무료로 할 수 있는 경정청구를 대신 해주고 환급금의 10~30%를 수수료로 떼갑니다. 조회만 먼저 해보고 직접 신청하는 게 이득!',
+    },
+  ];
+
+  function render() {
+    const nowItems = ITEMS.filter(x => x.when === 'now' && x.check(state));
+    const soonItems = ITEMS.filter(x => x.when === 'soon' && x.check(state));
+    const totalCount = nowItems.length + soonItems.length;
+    const sumAmt = [...nowItems, ...soonItems].reduce((a, b) => a + b.amtNum, 0);
+
+    document.getElementById('matchCount').textContent = `${totalCount}건 해당`;
+    document.getElementById('maxPotential').textContent = sumAmt > 0 ? `연 최대 약 ${sumAmt.toLocaleString()}만 원+` : '기본 조회 항목 확인';
+
+    const drawCard = (x, isSoon) => `
+      <div class="item-card">
+        <div class="item-top">
+          <div class="item-name">${x.title}</div>
+          <span class="item-amt ${isSoon ? 'warn' : ''}">${x.amt}</span>
+        </div>
+        <div class="item-desc">${x.desc}</div>
+        <div class="item-foot">
+          <span class="tag">${x.tag}</span>
+          <a class="go-link" href="${x.url}" target="_blank" rel="noopener">${x.linkText} ↗</a>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('nowList').innerHTML = nowItems.length
+      ? nowItems.map(x => drawCard(x, false)).join('')
+      : '<div class="item-card"><div class="item-desc">현재 조건에 딱 맞는 직접 현금 지원이 적습니다. 아래 팩트체크를 참고하세요.</div></div>';
+
+    document.getElementById('soonList').innerHTML = soonItems.length
+      ? soonItems.map(x => drawCard(x, true)).join('')
+      : '<div class="item-card"><div class="item-desc">현재 조건에 해당하는 2027 주요 지자체·청년 일정이 없습니다.</div></div>';
+
+    document.getElementById('trapList').innerHTML = TRAPS.map(t => `
+      <div class="item-card">
+        <div class="item-top">
+          <div class="item-name">${t.title}</div>
+          <span class="item-amt trap">주의</span>
+        </div>
+        <div class="item-desc" style="margin-bottom:0">${t.desc}</div>
+      </div>
+    `).join('');
+  }
+
+  document.querySelectorAll('.chip-grid').forEach(grid => {
+    const group = grid.dataset.group;
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+      grid.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      state[group] = btn.dataset.val;
+      render();
+    });
+  });
+
+  document.getElementById('shareBtn').addEventListener('click', () => {
+    const nowItems = ITEMS.filter(x => x.when === 'now' && x.check(state));
+    const names = nowItems.map(x => `- ${x.title} (${x.amt})`).join('\n');
+    const txt = `[숨은돈 10초 판독기 결과]\n지금 챙길 수 있는 항목 ${nowItems.length}건:\n${names}`;
+    const box = document.getElementById('sharePreview');
+    box.textContent = txt;
+    box.style.display = 'block';
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
